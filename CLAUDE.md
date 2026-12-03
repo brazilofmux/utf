@@ -47,7 +47,7 @@ Colors are encoded as Unicode Private Use Area codepoints inline in UTF-8 string
 `table_content` and `table_behaviour` in the test suite pin the generated DFA tables and the code that reads them. Three layers, each catching what the others cannot:
 
 1. `_Static_assert`s that each `<table>_sot` dimension equals its `<TABLE>_ACCEPTING_STATES_START`. Compile-time.
-2. Content hashes of the raw table data — the only coverage for `tr_foldmatch`, `tr_cp437`, `tr_latin1`, `tr_latin2`, which are exported but which nothing in the library reads.
+2. Content hashes of the raw table data — the only coverage for `tr_foldmatch`, `tr_cp437`, `tr_latin1`, `tr_latin2`. Each *does* have a `static inline` DFA reader in `include/utf/utf_tables.h` (`co_dfa_foldmatch` and friends), but **nothing calls those readers**, so layer 3 never reaches them — uncalled `static inline` compiles to nothing. Two consequences worth knowing before you touch a table: `tr_ascii`, `tr_cp437`, `tr_latin1` and `tr_latin2` are **extracted downstream by `TinyMUX.Formats`** into `Formats/CharsetTables.cs`, so drift here corrupts a consumer outside this repo that these hashes cannot see; and `tr_foldmatch` is the only one of the five with **no consumer anywhere**, in this repo or out of it.
 3. Behavioural hashes sweeping every code point through the public API, which catch *reader* drift (a correct table read incorrectly) as well as data drift.
 
 **If you regenerate a table, these will fail. That is the point.** Confirm the change is intended, then update the constants from the reported values. Do not update them to make a red suite green without knowing which table changed and why — the tables have silently drifted three times before, and each time it corrupted results rather than failing.
